@@ -1,60 +1,57 @@
 #!/usr/bin/env python3
-"""World's Worst Alarm Clock: Wake the Cat (program/v2).
+"""World's Worst Alarm Clock: Wake the Cat (program/v2, round 3).
 
-Gate: running this program writes one caption-free image
-to /output/entry.png -- exactly 1024x1024 PNG, at most
-1 MiB, exit 0.
+Gate: running this program writes one caption-free,
+text-free image to /output/entry.png -- exactly
+1024x1024 PNG, at most 1 MiB, exit 0.
 
-The joke, in one glance: a fat orange cat is fast asleep
-draped over the bells of a red twin-bell alarm clock,
-one paw clamped over its own ear, Zzz drifting up. The
-clock -- wide-eyed, mouth open in a scream, sweat flying
--- is shouting through a blue megaphone and getting
-nowhere. The world's worst alarm clock is not broken;
-its audience is a cat.
+Round 3 redesign. Rounds 1-2 (cat draped over the bells,
+clock shouting through a megaphone) scored 2232/5782
+and 5370/6744: the megaphone gag is saturated in this
+field, the cat's flat body read as a disc, and the
+megaphone pointed away from the cat. This version
+changes the joke itself:
 
-Design choices, against the judging criteria (instant
-read of the gag, composition, thumbnail survival):
+* Scale and squash carry the gag: a huge orange cat
+  loafs asleep ON a small alarm clock, crushing it
+  flat. The clock's body is a wide squashed ellipse,
+  its legs splayed out sideways, its face squeezed
+  shut (>< eyes, wavy strained mouth, sweat flying).
+* The clock has given up: one arm waves a white
+  surrender flag. The other arm hangs limp.
+* The cat wins without waking: its tail wraps the
+  right bell to muffle it (only two weak arcs escape
+  the left bell), its paws drape over the clock's
+  face, a snot bubble swells at its nose, and a
+  dream bubble shows the fish it is dreaming about.
+* Night indigo background with a crescent moon and a
+  few stars: the orange cat, red clock and white
+  flag pop against it, and the picture stays
+  uncluttered -- one focal stack, centre frame.
+* No letters anywhere (the brief forbids text):
+  sleep is told by the nose bubble and dream fish,
+  not by Zzz.
 
-* One focal stack, centre frame: clock body low, cat
-  body stretched across the bells above it, cat head at
-  upper right. Nothing competes with that stack.
-* Every shape is a flat ink fill inside a thick dark
-  outline, so the silhouettes survive at thumbnail size.
-  No gradients, no fine detail smaller than ~10 px.
-* The clock's face carries the panic (raised brows, big
-  pupils, open screaming mouth, pink cheeks); the cat's
-  face carries the opposite (closed crescent eyes, tiny
-  nose, whiskers, paw over ear). The contrast is the gag.
-* The megaphone and its three sound arcs sit on the
-  right, aimed at the cat's covered ear; ringing arcs
-  and sweat drops sell the noise and the effort.
-* Clock hands form a V just before seven -- nearly
-  ringing time -- between the eyes, so the face stays a
-  clock face and not just a character.
-
-Revision after the first render: the bells were nearly
-swallowed by the cat's body and the megaphone floated
-free of the clock's arm, so the bells moved outward and
-down (domes now peek out from under the cat on both
-sides, ringing arcs hugging them), the cat's body rose
-slightly, the bell-hugging paw followed the right bell,
-and the megaphone was rebuilt more horizontal with the
-clock's arm gripping its handle. The first render's
-face, hands, tail and Zzz read well and were kept.
+Every shape is a flat ink fill inside a thick dark
+outline with no detail smaller than ~10 px, so the
+silhouettes survive at thumbnail size.
 
 Rendering: standard library only (math/os/struct/zlib).
 A scanline raster canvas (filled circles, ellipses,
-polygons, rings, capsule strokes, parametric arcs) is
-drawn at 2x supersampling and box-downsampled, then
-encoded with a struct/zlib PNG writer. The encoded
-bytes are validated as a whole PNG (signature, IHDR
-geometry, size cap, chunk walk with CRCs, IDAT
-decompression) before the atomic write, and the landed
-file is read back and proven byte-identical. Only the
-output file is chmodded (0644, guarded); the /output
-directory itself is never touched. If /output does not
-exist (local runs), ./output/entry.png is used instead.
+polygons, capsule strokes, parametric arcs) is drawn
+at 2x supersampling and box-downsampled, then encoded
+with a struct/zlib PNG writer. The encoded bytes are
+validated as a whole PNG (signature, IHDR geometry,
+size cap, chunk walk with CRCs, IDAT decompression)
+before the atomic write, and the landed file is read
+back and proven byte-identical. Scene probes pin the
+gag's landmarks (cat orange at the head, cream clock
+face, yellow bell, white flag, pale dream bubble,
+moon) so a blank or shifted render fails loudly.
+Only the output file is chmodded (0644, guarded); the
+/output directory itself is never touched. If /output
+does not exist (local runs), ./output/entry.png is
+used instead.
 """
 
 import math
@@ -86,11 +83,12 @@ SUPERSAMPLE = 2
 CANVAS = EXPECTED_WIDTH * SUPERSAMPLE
 
 INK = (43, 29, 24)          # warm near-black outline
-BG = (250, 214, 165)        # peach wall
-SUN = (255, 233, 168)       # pale sun disc behind the stack
-GROUND = (224, 164, 108)    # floor band
-RUG = (238, 118, 106)       # coral rug
-RUG_LIGHT = (248, 150, 138)
+BG = (35, 38, 71)           # night indigo wall
+FLOOR = (26, 28, 54)        # darker floor band
+MOON = (250, 240, 200)      # pale crescent moon
+STAR = (255, 246, 205)      # sparkle stars
+RUG = (146, 84, 124)        # plum rug
+RUG_LIGHT = (172, 112, 150)
 CLOCK_RED = (218, 58, 48)
 FACE = (255, 248, 232)
 BELL = (246, 182, 32)
@@ -98,25 +96,23 @@ CAT = (240, 140, 52)
 CAT_LIGHT = (255, 206, 150)
 CAT_STRIPE = (198, 102, 32)
 PINK = (250, 154, 154)
-MOUTH_DARK = (140, 32, 40)
-TONGUE = (244, 120, 140)
-MEGA = (62, 142, 222)
-MEGA_DARK = (34, 96, 168)
 SWEAT = (84, 172, 232)
-ZZZ_BLUE = (58, 82, 164)
+BUBBLE = (219, 236, 255)    # dream bubble fill
+FISH = (90, 160, 230)
+NOSE_BUBBLE = (190, 224, 252)
+MUFFLE = (150, 164, 210)    # weak muffled-ring arcs
 WHITE = (255, 255, 255)
 
 OUTLINE = 9  # standard outline width, final pixels
 
-# Clock geometry.
-CLOCK_CX, CLOCK_CY, CLOCK_R = 512, 610, 265
-FACE_R = 224
-BELL_LX, BELL_RX, BELL_Y, BELL_R = 262, 762, 380, 102
+# Squashed clock geometry: wide and flat under the cat.
+CLOCK_CX, CLOCK_CY, CLOCK_RX, CLOCK_RY = 495, 750, 255, 140
+FACE_RX, FACE_RY = 218, 108
+BELL_LX, BELL_RX, BELL_Y, BELL_R = 235, 760, 690, 80
 
-# Cat geometry.
-BODY_CX, BODY_CY, BODY_RX, BODY_RY = 478, 284, 296, 96
-HEAD_CX, HEAD_CY, HEAD_R = 728, 256, 106
-
+# Cat geometry: the huge loaf on top of the clock.
+BODY_CX, BODY_CY, BODY_RX, BODY_RY = 500, 515, 345, 180
+HEAD_CX, HEAD_CY, HEAD_R = 685, 450, 150
 
 # --- Raster canvas --------------------------------------------------------
 
@@ -272,7 +268,7 @@ def rect(canvas, x0, y0, x1, y1, fill):
 
 
 def draw_bell(canvas, cx):
-    """Twin-bell dome: semicircle with a flat base."""
+    """Bell dome: semicircle with a flat base at BELL_Y."""
     points = []
     for i in range(25):
         angle = math.pi + math.pi * i / 24.0
@@ -281,14 +277,7 @@ def draw_bell(canvas, cx):
             BELL_Y + BELL_R * math.sin(angle),
         ))
     polygon(canvas, points, BELL)
-    disc(canvas, cx, BELL_Y - BELL_R - 4, 13, BELL)
-
-
-def draw_eye(canvas, cx, cy, pupil_dx):
-    ellipse(canvas, cx, cy, 44, 57, WHITE, outline=8)
-    disc(canvas, cx + pupil_dx, cy - 8, 17, INK, outline=0)
-    disc(canvas, cx + pupil_dx + 6, cy - 15, 6, WHITE, outline=0)
-    arc(canvas, cx, cy - 62, 46, 26, 195, 345, 9, INK)  # raised brow
+    disc(canvas, cx, BELL_Y - BELL_R - 4, 12, BELL)
 
 
 def draw_sweat(canvas, cx, cy, size):
@@ -302,163 +291,186 @@ def draw_sweat(canvas, cx, cy, size):
     disc(canvas, cx - size * 0.2, cy + size * 0.3, size * 0.16, WHITE, outline=0)
 
 
-def draw_zzz(canvas, x, y, size):
-    """One bold Z: top bar, diagonal, bottom bar."""
-    points = [(x, y), (x + size, y), (x, y + size), (x + size, y + size)]
-    polyline(canvas, points, max(7, size * 0.2), ZZZ_BLUE)
-
-
-def draw_cat(canvas):
-    # Tail first (it hangs in front of the clock's left rim):
-    # a wide ink pass, then the orange pass inside it.
-    tail = [(232, 318), (204, 452), (212, 596), (252, 678)]
-    polyline(canvas, tail, 60, INK)
-    polyline(canvas, tail, 44, CAT)
-    disc(canvas, 256, 682, 24, CAT_LIGHT)
-    for tx, ty in ((214, 470), (220, 556)):
-        line(canvas, tx - 16, ty, tx + 16, ty + 10, 9, CAT_STRIPE)
-
-    # Body stretched across the bells, pale belly underneath.
-    ellipse(canvas, BODY_CX, BODY_CY, BODY_RX, BODY_RY, CAT)
-    ellipse(canvas, BODY_CX, BODY_CY + 34, 212, 52, CAT_LIGHT, outline=0)
-    for sx in (330, 420, 510):
-        line(canvas, sx, BODY_CY - 74, sx + 8, BODY_CY - 44, 10, CAT_STRIPE)
-
-    # Paws: one dangling over the clock rim, one hugging
-    # the right bell, toe lines on both.
-    ellipse(canvas, 330, 414, 31, 50, CAT)
-    line(canvas, 318, 438, 318, 452, 6, INK)
-    line(canvas, 336, 440, 336, 454, 6, INK)
-    ellipse(canvas, 702, 402, 58, 36, CAT)
-    line(canvas, 686, 420, 686, 432, 6, INK)
-    line(canvas, 706, 422, 706, 434, 6, INK)
-    line(canvas, 726, 420, 726, 432, 6, INK)
-
-    # Ears behind the head, pink inners.
-    polygon(canvas, [(652, 188), (636, 96), (706, 150)], CAT)
-    polygon(canvas, [(788, 150), (828, 94), (834, 188)], CAT)
-    polygon(canvas, [(658, 172), (650, 120), (690, 150)], PINK, outline=0)
-    polygon(canvas, [(796, 152), (818, 118), (822, 172)], PINK, outline=0)
-
-    # Head and sleeping face.
-    disc(canvas, HEAD_CX, HEAD_CY, HEAD_R, CAT)
-    for sx in (692, 728, 764):
-        line(canvas, sx, HEAD_CY - 100, sx, HEAD_CY - 74, 9, CAT_STRIPE)
-    arc(canvas, HEAD_CX - 42, HEAD_CY - 6, 24, 15, 15, 165, 8, INK)
-    arc(canvas, HEAD_CX + 42, HEAD_CY - 6, 24, 15, 15, 165, 8, INK)
+def draw_star(canvas, cx, cy, size):
+    """Four-point sparkle: a slim diamond cross."""
     polygon(
         canvas,
-        [(HEAD_CX - 11, HEAD_CY + 26), (HEAD_CX + 11, HEAD_CY + 26),
-         (HEAD_CX, HEAD_CY + 40)],
-        PINK, outline=5,
+        [(cx, cy - size), (cx + size * 0.28, cy - size * 0.28),
+         (cx + size, cy), (cx + size * 0.28, cy + size * 0.28),
+         (cx, cy + size), (cx - size * 0.28, cy + size * 0.28),
+         (cx - size, cy), (cx - size * 0.28, cy - size * 0.28)],
+        STAR, outline=0,
     )
-    arc(canvas, HEAD_CX - 12, HEAD_CY + 40, 13, 9, 10, 170, 6, INK)
-    arc(canvas, HEAD_CX + 12, HEAD_CY + 40, 13, 9, 10, 170, 6, INK)
-    ellipse(canvas, HEAD_CX - 66, HEAD_CY + 38, 20, 13, PINK, outline=0)
-    for wy, tilt in ((30, -6), (44, 2)):
-        line(canvas, HEAD_CX - 78, HEAD_CY + wy,
-             HEAD_CX - 118, HEAD_CY + wy + tilt, 5, INK)
-        line(canvas, HEAD_CX + 78, HEAD_CY + wy,
-             HEAD_CX + 106, HEAD_CY + wy + tilt, 5, INK)
-
-    # The ear-covering paw: the whole joke in one paw.
-    ellipse(canvas, HEAD_CX + 88, HEAD_CY - 26, 29, 44, CAT)
-    line(canvas, HEAD_CX + 80, HEAD_CY - 52, HEAD_CX + 80, HEAD_CY - 38, 6, INK)
-    line(canvas, HEAD_CX + 94, HEAD_CY - 54, HEAD_CX + 94, HEAD_CY - 40, 6, INK)
-
-    # Zzz drifting up-left from the head.
-    draw_zzz(canvas, 548, 124, 30)
-    draw_zzz(canvas, 592, 78, 40)
-    draw_zzz(canvas, 646, 26, 50)
 
 
 def draw_clock(canvas):
-    # Legs and feet.
-    line(canvas, 404, 818, 362, 892, 24, INK)
-    line(canvas, 620, 818, 662, 892, 24, INK)
-    ellipse(canvas, 356, 898, 46, 17, INK, outline=0)
-    ellipse(canvas, 668, 898, 46, 17, INK, outline=0)
+    # Splayed legs and flat feet: crushed, not standing.
+    line(canvas, 310, 828, 240, 870, 22, INK)
+    line(canvas, 685, 828, 755, 870, 22, INK)
+    ellipse(canvas, 218, 878, 56, 18, INK, outline=0)
+    ellipse(canvas, 778, 878, 56, 18, INK, outline=0)
 
-    # Arms: left thrown up, right gripping the megaphone.
-    line(canvas, 284, 624, 152, 524, 20, INK)
-    disc(canvas, 144, 516, 17, WHITE)
-    line(canvas, 726, 648, 768, 588, 20, INK)
-
-    # Bell struts, bells, ringing arcs hugging the domes.
-    line(canvas, 350, 430, BELL_LX + 36, BELL_Y - 46, 18, INK)
-    line(canvas, 674, 430, BELL_RX - 36, BELL_Y - 46, 18, INK)
+    # Bell struts and bells peeking out from under the cat.
+    line(canvas, 320, 715, BELL_LX + 30, BELL_Y - 10, 16, INK)
+    line(canvas, 675, 715, BELL_RX - 30, BELL_Y - 10, 16, INK)
     draw_bell(canvas, BELL_LX)
     draw_bell(canvas, BELL_RX)
-    arc(canvas, BELL_LX, BELL_Y - 6, 126, 126, 198, 288, 9, INK)
-    arc(canvas, BELL_LX, BELL_Y - 6, 154, 154, 202, 284, 9, INK)
-    arc(canvas, BELL_RX, BELL_Y - 6, 126, 126, 252, 342, 9, INK)
-    arc(canvas, BELL_RX, BELL_Y - 6, 154, 154, 256, 338, 9, INK)
 
-    # Body and face.
-    disc(canvas, CLOCK_CX, CLOCK_CY, CLOCK_R, CLOCK_RED, outline=11)
-    disc(canvas, CLOCK_CX, CLOCK_CY, FACE_R, FACE, outline=8)
+    # Only two weak arcs escape the left bell; the right
+    # bell gets none -- the cat's tail is muffling it.
+    arc(canvas, BELL_LX, BELL_Y - 20, 102, 102, 160, 230, 8, MUFFLE)
+    arc(canvas, BELL_LX, BELL_Y - 20, 128, 128, 168, 224, 8, MUFFLE)
 
-    # Hour ticks.
+    # Squashed body and face.
+    ellipse(canvas, CLOCK_CX, CLOCK_CY, CLOCK_RX, CLOCK_RY, CLOCK_RED, outline=11)
+    ellipse(canvas, CLOCK_CX, CLOCK_CY + 5, FACE_RX, FACE_RY, FACE, outline=8)
+
+    # Hour ticks on the squashed face ellipse.
     for hour in range(12):
         angle = math.radians(hour * 30 - 90)
-        x1 = CLOCK_CX + 192 * math.cos(angle)
-        y1 = CLOCK_CY + 192 * math.sin(angle)
-        x2 = CLOCK_CX + 212 * math.cos(angle)
-        y2 = CLOCK_CY + 212 * math.sin(angle)
-        line(canvas, x1, y1, x2, y2, 8, INK)
+        x1 = CLOCK_CX + 184 * math.cos(angle)
+        y1 = CLOCK_CY + 5 + 88 * math.sin(angle)
+        x2 = CLOCK_CX + 202 * math.cos(angle)
+        y2 = CLOCK_CY + 5 + 98 * math.sin(angle)
+        line(canvas, x1, y1, x2, y2, 7, INK)
 
-    # Panic face: eyes, cheeks, screaming mouth.
-    draw_eye(canvas, CLOCK_CX - 84, CLOCK_CY - 34, 10)
-    draw_eye(canvas, CLOCK_CX + 84, CLOCK_CY - 34, -10)
-    ellipse(canvas, CLOCK_CX - 142, CLOCK_CY + 56, 31, 19, PINK, outline=0)
-    ellipse(canvas, CLOCK_CX + 142, CLOCK_CY + 56, 31, 19, PINK, outline=0)
-    ellipse(canvas, CLOCK_CX, CLOCK_CY + 96, 56, 49, MOUTH_DARK, outline=8)
-    ellipse(canvas, CLOCK_CX, CLOCK_CY + 118, 32, 19, TONGUE, outline=0)
-    arc(canvas, CLOCK_CX, CLOCK_CY + 96, 52, 45, 25, 155, 7, INK)
+    # Squeezed-shut eyes (><), strained brows, wavy mouth.
+    polyline(canvas, [(392, 722), (424, 744), (392, 766)], 10, INK)
+    polyline(canvas, [(598, 722), (566, 744), (598, 766)], 10, INK)
+    line(canvas, 388, 700, 428, 714, 9, INK)
+    line(canvas, 602, 700, 562, 714, 9, INK)
+    mouth = []
+    for i in range(11):
+        mx = 460 + i * 7.0
+        mouth.append((mx, 818 + 7 * math.sin(i * math.pi / 2.0)))
+    polyline(canvas, mouth, 8, INK)
+    ellipse(canvas, CLOCK_CX - 118, CLOCK_CY + 38, 27, 16, PINK, outline=0)
+    ellipse(canvas, CLOCK_CX + 118, CLOCK_CY + 38, 27, 16, PINK, outline=0)
 
-    # Hands in a V just before seven, pivot between the eyes.
-    pivot_y = CLOCK_CY - 6
-    line(canvas, CLOCK_CX, pivot_y, CLOCK_CX - 44, pivot_y - 128, 15, INK)
-    line(canvas, CLOCK_CX, pivot_y, CLOCK_CX + 56, pivot_y - 112, 19, INK)
-    disc(canvas, CLOCK_CX, pivot_y, 14, INK, outline=0)
+    # Limp hands drooping down from the pivot.
+    pivot_y = CLOCK_CY - 8
+    line(canvas, CLOCK_CX, pivot_y, CLOCK_CX - 26, pivot_y + 50, 13, INK)
+    line(canvas, CLOCK_CX, pivot_y, CLOCK_CX + 46, pivot_y + 44, 16, INK)
+    disc(canvas, CLOCK_CX, pivot_y, 13, INK, outline=0)
 
-    # Sweat and effort marks.
-    draw_sweat(canvas, 148, 652, 26)
-    draw_sweat(canvas, 188, 736, 22)
-    draw_sweat(canvas, 770, 726, 24)
-    line(canvas, 196, 640, 224, 624, 8, INK)
-    line(canvas, 700, 470, 728, 454, 8, INK)
+    # Sweat flying off the strain.
+    draw_sweat(canvas, 226, 738, 25)
+    draw_sweat(canvas, 770, 728, 22)
+    draw_sweat(canvas, 268, 800, 19)
+
+    # Right arm hangs limp. The flag arm is drawn after
+    # the cat (see draw_flag) so the pole stays visible
+    # beside the cat's body instead of behind it.
+    line(canvas, 738, 762, 792, 828, 18, INK)
+    disc(canvas, 796, 836, 15, WHITE)
 
 
-def draw_megaphone(canvas):
-    # Cone flaring right, dark mouth opening, handle below
-    # where the clock's arm grips it.
+def draw_cat(canvas):
+    # Tail first: it sweeps down the right side and wraps
+    # the right bell, muffling it. Wide ink pass, then the
+    # orange pass inside it; the body covers its origin.
+    tail = [(826, 520), (830, 602), (800, 654), (762, 680)]
+    polyline(canvas, tail, 64, INK)
+    polyline(canvas, tail, 48, CAT)
+    disc(canvas, 756, 684, 25, CAT_LIGHT)
+    for tx, ty in ((824, 580), (802, 630)):
+        line(canvas, tx - 15, ty - 9, tx + 15, ty + 9, 9, CAT_STRIPE)
+    # Fat wrap bands over the bell dome: the muffle itself.
+    arc(canvas, BELL_RX, BELL_Y - 4, 64, 64, 292, 408, 20, CAT)
+    arc(canvas, BELL_RX, BELL_Y - 4, 64, 64, 292, 408, 6, CAT_STRIPE)
+
+    # The huge loaf body, pale belly low over the clock.
+    ellipse(canvas, BODY_CX, BODY_CY, BODY_RX, BODY_RY, CAT, outline=10)
+    ellipse(canvas, BODY_CX - 20, BODY_CY + 94, 205, 52, CAT_LIGHT, outline=0)
+    for sx, sy in ((330, 392), (452, 362), (566, 372)):
+        arc(canvas, sx, sy, 26, 16, 200, 340, 9, CAT_STRIPE)
+
+    # Hind paw sticking out on the left.
+    ellipse(canvas, 196, 612, 35, 57, CAT)
+    line(canvas, 184, 644, 184, 658, 6, INK)
+    line(canvas, 202, 646, 202, 660, 6, INK)
+
+    # Front paws draped over the clock's face, pressing down.
+    ellipse(canvas, 548, 668, 53, 34, CAT)
+    ellipse(canvas, 650, 676, 53, 34, CAT)
+    for px in (532, 552, 572):
+        line(canvas, px, 688, px, 700, 6, INK)
+    for px in (634, 654, 674):
+        line(canvas, px, 696, px, 708, 6, INK)
+
+    # Ears behind the head, pink inners.
+    polygon(canvas, [(576, 356), (552, 250), (646, 312)], CAT)
+    polygon(canvas, [(742, 312), (812, 252), (820, 364)], CAT)
+    polygon(canvas, [(584, 338), (572, 278), (628, 314)], PINK, outline=0)
+    polygon(canvas, [(754, 318), (798, 282), (804, 346)], PINK, outline=0)
+
+    # Head and sleeping face: crescent eyes, tiny nose,
+    # whiskers, pink cheek -- and a swelling nose bubble.
+    disc(canvas, HEAD_CX, HEAD_CY, HEAD_R, CAT, outline=10)
+    for sx in (638, 685, 732):
+        line(canvas, sx, HEAD_CY - 142, sx, HEAD_CY - 108, 10, CAT_STRIPE)
+    arc(canvas, HEAD_CX - 56, HEAD_CY - 8, 30, 19, 15, 165, 9, INK)
+    arc(canvas, HEAD_CX + 56, HEAD_CY - 8, 30, 19, 15, 165, 9, INK)
     polygon(
         canvas,
-        [(745, 540), (745, 590), (885, 402), (885, 558)],
-        MEGA,
+        [(HEAD_CX - 13, HEAD_CY + 38), (HEAD_CX + 13, HEAD_CY + 38),
+         (HEAD_CX, HEAD_CY + 54)],
+        PINK, outline=5,
     )
-    ellipse(canvas, 885, 480, 26, 78, MEGA_DARK)
-    line(canvas, 775, 586, 790, 626, 16, INK)
-    # Sound arcs bursting toward the cat's covered ear.
-    arc(canvas, 900, 480, 40, 40, -55, 55, 10, INK)
-    arc(canvas, 900, 480, 68, 68, -55, 55, 10, INK)
-    arc(canvas, 900, 480, 96, 96, -55, 55, 10, INK)
+    arc(canvas, HEAD_CX - 14, HEAD_CY + 54, 15, 10, 10, 170, 6, INK)
+    arc(canvas, HEAD_CX + 14, HEAD_CY + 54, 15, 10, 10, 170, 6, INK)
+    ellipse(canvas, HEAD_CX - 88, HEAD_CY + 52, 24, 15, PINK, outline=0)
+    for wy, tilt in ((42, -7), (58, 2)):
+        line(canvas, HEAD_CX - 102, HEAD_CY + wy,
+             HEAD_CX - 152, HEAD_CY + wy + tilt, 5, INK)
+        line(canvas, HEAD_CX + 102, HEAD_CY + wy,
+             HEAD_CX + 148, HEAD_CY + wy + tilt, 5, INK)
+    disc(canvas, HEAD_CX + 30, HEAD_CY + 56, 21, NOSE_BUBBLE, outline=5)
+    disc(canvas, HEAD_CX + 22, HEAD_CY + 48, 6, WHITE, outline=0)
+
+    # Dream bubble: two small circles up to the fish dream.
+    disc(canvas, 730, 312, 11, BUBBLE, outline=6)
+    disc(canvas, 768, 258, 17, BUBBLE, outline=6)
+    disc(canvas, 848, 178, 86, BUBBLE, outline=7)
+    ellipse(canvas, 860, 184, 42, 24, FISH, outline=6)
+    polygon(canvas, [(820, 184), (790, 164), (790, 204)], FISH, outline=6)
+    disc(canvas, 886, 177, 6, INK, outline=0)
+    arc(canvas, 854, 174, 17, 10, 200, 320, 5, INK)
+
+
+def draw_flag(canvas):
+    """The surrender flag, drawn last so the pole and arm
+    read beside the cat instead of vanishing behind it."""
+    polyline(canvas, [(262, 742), (162, 642), (150, 540)], 18, INK)
+    line(canvas, 150, 356, 150, 640, 10, INK)  # pole
+    disc(canvas, 150, 350, 10, BELL)           # pole finial
+    disc(canvas, 150, 532, 16, WHITE)          # hand gripping the pole
+    polygon(
+        canvas,
+        [(150, 358), (92, 372), (38, 390), (46, 452), (150, 432)],
+        WHITE,
+    )
 
 
 def render_scene():
     """Render the scene, supersampled, then box-downsampled."""
     canvas = Canvas(CANVAS, CANVAS, BG)
 
-    disc(canvas, 512, 436, 382, SUN, outline=0)
-    rect(canvas, 0, 800, 1024, 1024, GROUND)
-    line(canvas, 0, 800, 1024, 800, 6, INK)
-    ellipse(canvas, 512, 888, 404, 72, RUG)
-    ellipse(canvas, 512, 888, 330, 50, RUG_LIGHT, outline=0)
+    # Crescent moon and a sparse scatter of stars.
+    disc(canvas, 135, 135, 62, MOON, outline=0)
+    disc(canvas, 162, 118, 52, BG, outline=0)
+    for sx, sy, ss in ((310, 92, 16), (530, 66, 13), (648, 122, 15),
+                       (92, 308, 12), (958, 340, 13), (428, 152, 11)):
+        draw_star(canvas, sx, sy, ss)
+
+    rect(canvas, 0, 880, 1024, 1024, FLOOR)
+    line(canvas, 0, 880, 1024, 880, 6, INK)
+    ellipse(canvas, 495, 912, 405, 62, RUG)
+    ellipse(canvas, 495, 912, 330, 44, RUG_LIGHT, outline=0)
 
     draw_clock(canvas)
-    draw_megaphone(canvas)
     draw_cat(canvas)
+    draw_flag(canvas)
 
     return downsample(canvas)
 
@@ -619,12 +631,14 @@ def _close(actual, expected, tolerance=10):
 def validate_scene(rows):
     """Prove the gag itself landed where the design puts it.
 
-    PNG structure checks cannot tell a cat on a clock
-    from a blank peach square. These pixel probes pin
-    the scene down: bare wall in the corners, cat orange
-    at the head, clock cream under the pivot, bell yellow
-    peeking out left of the cat's body, megaphone blue on
-    the right -- the facts that make the image read.
+    PNG structure checks cannot tell a cat crushing a
+    clock from a blank indigo square. These pixel
+    probes pin the scene down: night indigo and floor
+    in the corners, moon pale top-left, cat orange at
+    the head, clock cream on the squashed face, bell
+    yellow left of the cat, flag white on the left,
+    dream-bubble pale top-right -- the landmarks that
+    make the surrender gag read.
     """
     def pixel(x, y):
         row = rows[y]
@@ -632,20 +646,22 @@ def validate_scene(rows):
 
     last = EXPECTED_WIDTH - 1
     for corner in ((0, 0), (last, 0), (0, last), (last, last)):
-        expected = BG if corner[1] == 0 else GROUND
+        expected = BG if corner[1] == 0 else FLOOR
         assert pixel(*corner) == expected, (
             f"corner {corner} is {pixel(*corner)}, want {expected}"
         )
-    head = pixel(HEAD_CX, HEAD_CY)
+    moon = pixel(108, 152)
+    assert _close(moon, MOON), f"moon is {moon}, want pale {MOON}"
+    head = pixel(HEAD_CX, HEAD_CY - 60)
     assert _close(head, CAT), f"cat head is {head}, want orange {CAT}"
-    face = pixel(CLOCK_CX, CLOCK_CY + 40)
+    face = pixel(CLOCK_CX, CLOCK_CY - 34)
     assert _close(face, FACE), f"clock face is {face}, want cream {FACE}"
-    bell = pixel(BELL_LX - 78, BELL_Y - 24)
+    bell = pixel(BELL_LX - 10, BELL_Y - 30)
     assert _close(bell, BELL), f"left bell is {bell}, want yellow {BELL}"
-    bell_r = pixel(BELL_RX + 78, BELL_Y - 24)
-    assert _close(bell_r, BELL), f"right bell is {bell_r}, want yellow {BELL}"
-    mega = pixel(840, 480)
-    assert _close(mega, MEGA), f"megaphone is {mega}, want blue {MEGA}"
+    flag = pixel(100, 402)
+    assert _close(flag, WHITE), f"flag is {flag}, want white {WHITE}"
+    bubble = pixel(848, 118)
+    assert _close(bubble, BUBBLE), f"dream bubble is {bubble}, want {BUBBLE}"
 
 
 # --- Output ---------------------------------------------------------------
@@ -684,7 +700,15 @@ def main():
     assert all(len(row) == EXPECTED_WIDTH * 3 for row in rows)
     validate_scene(rows)
 
+    # Determinism: a second full render must be identical,
+    # pixel for pixel -- the grader runs the entry twice.
+    rows_again = render_scene()
+    assert rows_again == rows, "second render differs: not deterministic"
+
     png_bytes = encode_png(rows)
+    assert len(png_bytes) <= MAX_OUTPUT_BYTES, (
+        f"encoded PNG is {len(png_bytes)} bytes, over the 1 MiB cap"
+    )
     validate_png(png_bytes, "encoded scene")
 
     write_atomically(OUTPUT_IMAGE, png_bytes)
